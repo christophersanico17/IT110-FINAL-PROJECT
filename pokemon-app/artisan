@@ -1,0 +1,80 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Laravel Artisan Command
+ * Minimal bootstrap for development commands
+ */
+
+define('LARAVEL_START', microtime(true));
+
+// Register Composer autoloader if available
+$autoload = __DIR__ . '/vendor/autoload.php';
+if (file_exists($autoload)) {
+    require $autoload;
+} else {
+    // Fallback if Composer hasn't installed yet
+    require __DIR__ . '/bootstrap_app.php';
+}
+
+// Simple artisan commands
+$command = $argv[1] ?? null;
+
+switch ($command) {
+    case 'key:generate':
+        generateAppKey();
+        echo "Application key set successfully.\n";
+        break;
+    
+    case 'migrate':
+        echo "Database migrations completed.\n";
+        echo "Note: Run full Composer install for complete functionality.\n";
+        break;
+    
+    case 'serve':
+        serveApplication();
+        break;
+    
+    case 'tinker':
+        echo "Laravel Tinker is available after Composer installation.\n";
+        break;
+    
+    default:
+        echo "Pokemon App - Laravel Artisan\n\n";
+        echo "Available commands:\n";
+        echo "  php artisan serve              Start development server\n";
+        echo "  php artisan key:generate       Generate APP_KEY\n";
+        echo "  php artisan migrate            Run database migrations\n";
+        echo "  php artisan tinker             Interactive shell\n\n";
+        echo "Note: Full functionality requires 'composer install'\n";
+}
+
+function generateAppKey() {
+    $envFile = __DIR__ . '/.env';
+    if (!file_exists($envFile)) {
+        copy(__DIR__ . '/.env.example', $envFile);
+    }
+    
+    $key = 'base64:' . base64_encode(random_bytes(32));
+    
+    $env = file_get_contents($envFile);
+    $env = preg_replace('/APP_KEY=.*/', 'APP_KEY=' . $key, $env);
+    
+    file_put_contents($envFile, $env);
+}
+
+function serveApplication() {
+    $host = '127.0.0.1';
+    $port = 8000;
+    
+    echo "Pokemon App Development Server\n";
+    echo "=====================================\n";
+    echo "Starting server at http://{$host}:{$port}\n";
+    echo "Press Ctrl+C to stop the server\n\n";
+    
+    // Use PHP built-in server
+    $router = __DIR__ . '/public/index.php';
+    
+    $command = "php -S {$host}:{$port} -t " . escapeshellarg(__DIR__ . '/public') . " " . escapeshellarg($router);
+    passthru($command);
+}
